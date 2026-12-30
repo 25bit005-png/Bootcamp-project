@@ -8,7 +8,11 @@ from datetime import datetime, timedelta, timezone
 from backend.models.domain import build_sms_compact
 from backend.services.firebase_store import load_sample_seed
 from backend.services.matching_service import match_shelters_and_resources
-from backend.services.triage_service import compute_triage, enrich_and_sort_requests
+from backend.services.triage_service import (
+    compute_sla_metrics,
+    compute_triage,
+    enrich_and_sort_requests,
+)
 
 
 class TestTriageAndMatching(unittest.TestCase):
@@ -163,6 +167,53 @@ class TestTriageAndMatching(unittest.TestCase):
         self.assertEqual(ranked["b"]["triage"]["surge_peers"], ["SHY-1111"])
         self.assertEqual(ranked["c"]["triage"]["surge_count"], 1)
         self.assertEqual(ranked["d"]["triage"]["surge_count"], 1)
+
+    def test_sla_metrics_compute_avg_ack_within_30m_and_safe_counts(self) -> None:
+        t0 = self.now - timedelta(minutes=25)
+        t1 = t0 + timedelta(minutes=10)
+        t2 = t0 + timedelta(minutes=40)
+        reqs = [
+            {
+                "id": "fast",
+                "status": "acknowledged",
+                "people_count": 3,
+                "created_at": t0.isoformat().replace("+00:00", "Z"),
+                "timeline": [
+                    {"status": "reported", "at": t0.isoformat().replace("+00:00", "Z")},
+                    {"status": "acknowledged", "at": t1.isoformat().replace("+00:00", "Z")},
+                ],
+            },
+            {
+                "id": "safe",
+                "status": "resolved",
+                "safe_confirmed": True,
+                "people_count": 5,
+                "created_at": t0.isoformat().replace("+00:00", "Z"),
+                "timeline": [
+                    {"status": "reported", "at": t0.isoformat().replace("+00:00", "Z")},
+                    {"status": "resolved", "at": t2.isoformat().replace("+00:00", "Z")},
+                ],
+            },
+            {
+                "id": "waiting",
+                "status": "reported",
+                "people_count": 2,
+                "created_at": t0.isoformat().replace("+00:00", "Z"),
+                "timeline": [
+                    {"status": "reported", "at": t0.isoformat().replace("+00:00", "Z")},
+                ],
+            },
+        ]
+        metrics = compute_sla_metrics(reqs)
+        self.assertEqual(metrics["avg_ack_minutes"], 25.0)
+        self.assertEqual(metrics["pct_within_30m"], 50)
+        self.assertEqual(metrics["responded_count"], 2)
+        self.assertEqual(metrics["people_safe"], 5)
+        self.assertEqual(metrics["safe_checkins"], 1)
+
+        empty_metrics = compute_sla_metrics([reqs[2]])
+        self.assertIsNone(empty_metrics["avg_ack_minutes"])
+        self.assertIsNone(empty_metrics["pct_within_30m"])
 
 
 if __name__ == "__main__":

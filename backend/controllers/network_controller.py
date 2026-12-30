@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from backend.config import AppConfig
@@ -15,7 +16,13 @@ from backend.models.domain import (
 )
 from backend.services.firebase_store import SahayamStore
 from backend.services.matching_service import match_shelters_and_resources
-from backend.services.triage_service import compute_triage, enrich_and_sort_requests
+from backend.services.triage_service import (
+    compute_sla_metrics,
+    compute_triage,
+    enrich_and_sort_requests,
+)
+
+_REF_CODE_PATTERN = re.compile(r"^SHY-\d{4,5}$")
 
 
 def _build_metrics(
@@ -39,6 +46,7 @@ def _build_metrics(
         for r in active_requests
         if r.get("triage", {}).get("surge_count", 1) >= 2
     }
+    sla = compute_sla_metrics(requests)
 
     return {
         "active_requests": len(active_requests),
@@ -49,6 +57,46 @@ def _build_metrics(
         "low_supply_depots": len(low_supplies),
         "active_hazards": len(active_hazards),
         "surge_clusters": len(surge_keys),
+        **sla,
+    }
+
+
+def _normalize_ref_code(raw_code: str) -> str | None:
+    code = re.sub(r"\s+", "", str(raw_code or "")).upper()
+    if not _REF_CODE_PATTERN.match(code):
+        return None
+    return code
+
+
+def _sanitize_public_beacon(
+    req: dict[str, Any],
+    zones: list[dict[str, Any]],
+    shelters: list[dict[str, Any]],
+    resources: list[dict[str, Any]],
+    hazards: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Return privacy-safe status details for an affected person's beacon code lookup."""
+    zone_names = {z["id"]: z["name"] for z in zones}
+    triage = compute_triage(req)
+    matches = match_shelters_and_resources(req, zones, shelters, resources, hazards)
+    top_shelter = matches["shelters"][0] if matches.get("shelters") else None
+
+    # Intentionally omits reporter_contact so personal callback notes stay private
+    return {
+        "id": req.get("id"),
+        "ref_code": req.get("ref_code"),
+        "zone_id": req.get("zone_id"),
+        "zone_name": zone_names.get(req.get("zone_id"), req.get("zone_id")),
+        "need_type": req.get("need_type"),
+        "landmark": req.get("landmark"),
+        "people_count": req.get("people_count"),
+        "status": req.get("status"),
+        "safe_confirmed": bool(req.get("safe_confirmed", False)),
+        "created_at": req.get("created_at"),
+        "updated_at": req.get("updated_at"),
+        "triage": triage,
+        "timeline": list(req.get("timeline", [])),
+        "top_shelter": top_shelter,
     }
 
 
@@ -218,3 +266,77 @@ def report_hazard(store: SahayamStore, payload: Any) -> tuple[dict[str, Any], in
 
     record = store.create_hazard(cleaned)
     return {"hazard": record}, 201
+
+
+def lookup_beacon_by_code(store: SahayamStore, raw_code: str) -> tuple[dict[str, Any], int]:
+    """Look up a single beacon by its short SHY-XXXX code without exposing reporter_contact."""
+    code = _normalize_ref_code(raw_code)
+    if not code:
+        return {"error": "Enter a valid beacon code such as SHY-4821."}, 400
+
+    matches = [r for r in store.list_collection("requests") if str(r.get("ref_code", "")).upper() == code]
+    if not matches:
+        return {"error": f"No beacon found with code {code}."}, 404
+
+    zones = store.list_collection("zones")
+    shelters = store.list_collection("shelters")
+    resources = store.list_collection("resources")
+    hazards = store.list_collection("hazards")
+    return {"beacon": _sanitize_public_beacon(matches[0], zones, shelters, resources, hazards)}, 200
+
+
+def confirm_beacon_safe(
+    store: SahayamStore, raw_code: str, payload: Any = None
+) -> tuple[dict[str, Any], int]:
+    """Allow an affected person to confirm they reached safety and close their beacon."""
+    code = _normalize_ref_code(raw_code)
+    if not code:
+        return {"error": "Enter a valid beacon code such as SHY-4821."}, 400
+
+    matches = [r for r in store.list_collection("requests") if str(r.get("ref_code", "")).upper() == code]
+    if not matches:
+        return {"error": f"No beacon found with code {code}."}, 404
+
+    existing = matches[0]
+    zones = store.list_collection("zones")
+    shelters = store.list_collection("shelters")
+    resources = store.list_collection("resources")
+    hazards = store.list_collection("hazards")
+
+    if existing.get("status") == "resolved":
+        return {
+            "already_resolved": True,
+            "beacon": _sanitize_public_beacon(existing, zones, shelters, resources, hazards),
+        }, 200
+
+    raw_note = ""
+    if isinstance(payload, dict) and payload.get("note"):
+        raw_note = re.sub(r"\s+", " ", str(payload.get("note"))).strip()[:160]
+
+    now_iso = utc_now_iso()
+    timeline = list(existing.get("timeline", []))
+    timeline.append(
+        {
+            "status": "resolved",
+            "actor": "Affected Person (Self Check-In)",
+            "note": raw_note or "Reporter confirmed safe (I Am Safe check-in).",
+            "at": now_iso,
+        }
+    )
+
+    updated = store.update_request(
+        existing["id"],
+        {
+            "status": "resolved",
+            "safe_confirmed": True,
+            "updated_at": now_iso,
+            "timeline": timeline,
+        },
+    )
+    if updated is None:
+        return {"error": f"No beacon found with code {code}."}, 404
+
+    return {
+        "already_resolved": False,
+        "beacon": _sanitize_public_beacon(updated, zones, shelters, resources, hazards),
+    }, 200

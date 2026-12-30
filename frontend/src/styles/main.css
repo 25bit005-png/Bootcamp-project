@@ -373,6 +373,62 @@
     color: var(--ink-secondary);
   }
 
+  .sla-summary-bar {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-inline-start: 5px solid var(--brand);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.75rem 1rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sla-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .sla-stat-value {
+    font-size: 1.2rem;
+    line-height: 1.2;
+    color: var(--brand);
+  }
+
+  .track-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.65rem;
+  }
+
+  .track-field {
+    flex: 1 1 200px;
+  }
+
+  #track-error {
+    margin-block-start: 0.55rem;
+  }
+
+  .track-result-card {
+    margin-block-start: 0.75rem;
+    border: 1px solid var(--brand);
+    border-inline-start-width: 5px;
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1rem;
+    background: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .track-result-card.is-safe {
+    border-color: var(--ok);
+    background: var(--ok-tint);
+  }
+
   .role-context-bar {
     display: flex;
     flex-wrap: wrap;

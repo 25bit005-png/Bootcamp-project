@@ -4,6 +4,8 @@ import {
   createHazard,
   fetchMatches,
   fetchSnapshot,
+  lookupBeaconByCode,
+  markBeaconSafe,
   submitBeacon,
   updateBeaconStatus,
   updateResource,
@@ -36,6 +38,7 @@ const state = {
   requests: [],
   metrics: {},
   lastReceipt: null,
+  trackedBeacon: null,
 };
 
 const statusNotice = document.getElementById("status-message");
@@ -44,7 +47,13 @@ const langSwitch = document.getElementById("lang-switch");
 const langButtons = Array.from(document.querySelectorAll(".lang-btn"));
 const roleNav = document.getElementById("role-nav");
 const metricsStrip = document.getElementById("metrics-strip");
+const slaSummaryBar = document.getElementById("sla-summary-bar");
 const workspaceSide = document.getElementById("workspace-side");
+const trackSection = document.getElementById("track-section");
+const trackForm = document.getElementById("track-form");
+const trackCodeInput = document.getElementById("track-code-input");
+const trackError = document.getElementById("track-error");
+const trackResult = document.getElementById("track-result");
 const connectivityBadge = document.getElementById("connectivity-badge");
 const storageBadge = document.getElementById("storage-badge");
 const lastUpdated = document.getElementById("last-updated");
@@ -96,6 +105,7 @@ function applyStaticTranslations() {
   roleNav.setAttribute("aria-label", t("roleNavLabel"));
   outboxPanel.setAttribute("aria-label", t("outboxAriaLabel"));
   metricsStrip?.setAttribute("aria-label", t("metricsAriaLabel"));
+  slaSummaryBar?.setAttribute("aria-label", t("slaSummaryLabel"));
   workspaceSide?.setAttribute("aria-label", t("sideAriaLabel"));
 
   for (const el of document.querySelectorAll("[data-i18n]")) {
@@ -105,7 +115,40 @@ function applyStaticTranslations() {
   if (hazardDesc) {
     hazardDesc.placeholder = t("hazardDescPlaceholder");
   }
-  for (const btn of langButtons) {
+  if (trackCodeInput) {
+    trackCodeInput.placeholder = t("trackPlaceholder");
+  }
+  trackCodeInput.addEventListener("input", () => {
+  trackCodeInput.removeAttribute("aria-invalid");
+  trackError.hidden = true;
+});
+
+trackForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  trackError.hidden = true;
+  trackCodeInput.removeAttribute("aria-invalid");
+  const code = trackCodeInput.value.trim().toUpperCase().replace(/\s+/g, "");
+  if (!/^SHY-\d{4,5}$/.test(code)) {
+    trackCodeInput.setAttribute("aria-invalid", "true");
+    trackError.textContent = t("trackErrFormat");
+    trackError.hidden = false;
+    trackCodeInput.focus();
+    return;
+  }
+  try {
+    const res = await lookupBeaconByCode(code);
+    state.trackedBeacon = res.beacon;
+    renderTrackedBeacon(res.beacon);
+  } catch (err) {
+    state.trackedBeacon = null;
+    trackResult.replaceChildren();
+    trackError.textContent = err.message || t("trackErrFormat");
+    trackError.hidden = false;
+    trackCodeInput.focus();
+  }
+});
+
+for (const btn of langButtons) {
     btn.setAttribute("aria-pressed", String(btn.dataset.lang === getLanguage()));
   }
 }
@@ -124,6 +167,145 @@ function updateMetrics() {
   document.getElementById("metric-low-supplies").textContent = t("metricLowSupplies", {
     count: state.metrics.low_supply_depots ?? "--",
   });
+
+  const avgAck = state.metrics.avg_ack_minutes;
+  document.getElementById("sla-avg-ack").textContent =
+    avgAck !== null && avgAck !== undefined ? t("slaMinutesUnit", { min: avgAck }) : "--";
+  document.getElementById("sla-responded-note").textContent =
+    (state.metrics.responded_count ?? 0) > 0
+      ? t("slaRespondedCount", { count: state.metrics.responded_count })
+      : t("slaNoResponses");
+
+  const pct30 = state.metrics.pct_within_30m;
+  document.getElementById("sla-within-30").textContent =
+    pct30 !== null && pct30 !== undefined ? t("slaPercentUnit", { pct: pct30 }) : "--";
+
+  document.getElementById("sla-people-safe").textContent = String(state.metrics.people_safe ?? 0);
+  document.getElementById("sla-safe-checkins").textContent = t("slaSelfCheckins", {
+    count: state.metrics.safe_checkins ?? 0,
+  });
+}
+
+function renderTrackedBeacon(beacon) {
+  trackResult.replaceChildren();
+  if (!beacon) return;
+
+  const isTamil = getLanguage() === "ta";
+  const card = document.createElement("div");
+  const isResolved = beacon.status === "resolved";
+  card.className = `track-result-card${isResolved ? " is-safe" : ""}`;
+
+  const top = document.createElement("div");
+  top.className = "badge-row";
+  const code = document.createElement("strong");
+  code.lang = "en";
+  code.textContent = beacon.ref_code;
+  const statusBadge = document.createElement("span");
+  statusBadge.className = `badge ${isResolved ? "badge-open" : "badge-moderate"}`;
+  statusBadge.textContent = translateEnum("status", beacon.status);
+  const needBadge = document.createElement("span");
+  needBadge.className = "badge badge-neutral";
+  needBadge.textContent = translateEnum("preset", beacon.need_type);
+  top.append(code, statusBadge, needBadge);
+  card.appendChild(top);
+
+  const meta = document.createElement("p");
+  meta.className = "panel-subtitle";
+  const zName = translateZoneName(beacon.zone_id, beacon.zone_name);
+  const lm = document.createElement("span");
+  if (isTamil) lm.lang = "en";
+  lm.textContent = beacon.landmark;
+  meta.append(
+    document.createTextNode(`${t("metaZone")}: ${zName} · ${t("metaPeople")}: ${beacon.people_count} · ${t("metaLandmark")}: `),
+    lm
+  );
+  card.appendChild(meta);
+
+  if (!isResolved && beacon.triage) {
+    const slaWrap = document.createElement("div");
+    slaWrap.className = "sla-bar-wrap";
+    const row = document.createElement("div");
+    row.className = "sla-label";
+    const l1 = document.createElement("span");
+    l1.textContent = t("elapsedMin", { min: beacon.triage.elapsed_minutes });
+    const l2 = document.createElement("span");
+    l2.textContent = beacon.triage.sla_breached
+      ? t("slaExceeded")
+      : t("slaLeft", { min: beacon.triage.remaining_30m_window });
+    row.append(l1, l2);
+    const meter = document.createElement("progress");
+    meter.className = `sla-meter${beacon.triage.remaining_30m_window <= 10 ? " is-urgent" : ""}`;
+    meter.max = 30;
+    meter.value = Math.min(30, beacon.triage.elapsed_minutes);
+    meter.setAttribute("aria-label", t("slaProgressLabel", { elapsed: beacon.triage.elapsed_minutes }));
+    slaWrap.append(row, meter);
+    card.appendChild(slaWrap);
+  }
+
+  if (beacon.top_shelter && !isResolved) {
+    const sh = beacon.top_shelter;
+    const shP = document.createElement("p");
+    shP.className = "triage-summary";
+    if (isTamil) shP.lang = "en";
+    shP.textContent = t("nearestShelter", {
+      name: sh.name,
+      beds: sh.free_beds,
+      notes: (sh.match_notes || []).join(" · "),
+    });
+    card.appendChild(shP);
+  }
+
+  if (beacon.timeline?.length) {
+    const ol = document.createElement("ol");
+    ol.className = "timeline-list";
+    ol.setAttribute("role", "list");
+    for (const evt of beacon.timeline) {
+      const li = document.createElement("li");
+      const timeStr = evt.at ? new Date(evt.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+      const noteSpan = document.createElement("span");
+      if (isTamil) noteSpan.lang = "en";
+      noteSpan.textContent = evt.note;
+      li.append(
+        document.createTextNode(`${timeStr} — ${translateEnum("status", evt.status)}: `),
+        noteSpan
+      );
+      ol.appendChild(li);
+    }
+    card.appendChild(ol);
+  }
+
+  if (isResolved) {
+    const doneNote = document.createElement("p");
+    doneNote.className = "triage-summary";
+    doneNote.textContent = beacon.safe_confirmed
+      ? t("trackSafeConfirmed")
+      : t("trackAlreadyResolved");
+    card.appendChild(doneNote);
+  } else {
+    const safeBtn = document.createElement("button");
+    safeBtn.type = "button";
+    safeBtn.className = "btn btn-primary btn-sm";
+    safeBtn.textContent = t("trackMarkSafe");
+    safeBtn.addEventListener("click", async () => {
+      safeBtn.disabled = true;
+      try {
+        const res = await markBeaconSafe(beacon.ref_code);
+        state.trackedBeacon = res.beacon;
+        showNotice(
+          res.already_resolved
+            ? t("noticeSafeAlready", { code: beacon.ref_code })
+            : t("noticeSafeConfirmed", { code: beacon.ref_code })
+        );
+        await loadSnapshot();
+      } catch (err) {
+        showNotice(err.message || "Could not update beacon.", true);
+        safeBtn.disabled = false;
+      }
+    });
+    card.appendChild(safeBtn);
+  }
+
+  trackResult.appendChild(card);
 }
 
 function populateHazardZones() {
@@ -249,6 +431,10 @@ function renderAll() {
   }
 
   sosSection.hidden = state.role !== "affected";
+  trackSection.hidden = state.role !== "affected";
+  if (state.role === "affected") {
+    renderTrackedBeacon(state.trackedBeacon);
+  }
 
   if (state.selectedZone) {
     const zone = state.zones.find((z) => z.id === state.selectedZone);
@@ -283,6 +469,7 @@ function renderAll() {
         try {
           const result = await submitBeacon(payload);
           state.lastReceipt = result;
+          trackCodeInput.value = result.request.ref_code;
           showNotice(
             t("noticeBeaconLogged", {
               code: result.request.ref_code,
@@ -500,6 +687,36 @@ function registerServiceWorker() {
 }
 
 // Event wiring
+trackCodeInput.addEventListener("input", () => {
+  trackCodeInput.removeAttribute("aria-invalid");
+  trackError.hidden = true;
+});
+
+trackForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  trackError.hidden = true;
+  trackCodeInput.removeAttribute("aria-invalid");
+  const code = trackCodeInput.value.trim().toUpperCase().replace(/\s+/g, "");
+  if (!/^SHY-\d{4,5}$/.test(code)) {
+    trackCodeInput.setAttribute("aria-invalid", "true");
+    trackError.textContent = t("trackErrFormat");
+    trackError.hidden = false;
+    trackCodeInput.focus();
+    return;
+  }
+  try {
+    const res = await lookupBeaconByCode(code);
+    state.trackedBeacon = res.beacon;
+    renderTrackedBeacon(res.beacon);
+  } catch (err) {
+    state.trackedBeacon = null;
+    trackResult.replaceChildren();
+    trackError.textContent = err.message || t("trackErrFormat");
+    trackError.hidden = false;
+    trackCodeInput.focus();
+  }
+});
+
 for (const btn of langButtons) {
   btn.addEventListener("click", () => {
     setLanguage(btn.dataset.lang);

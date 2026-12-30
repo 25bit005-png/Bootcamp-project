@@ -19,6 +19,7 @@ Sahayam focuses on **the first 30 minutes** by connecting four roles over one li
 - **Offline-Safe Coimbatore Schematic Map** (`frontend/src/components/zoneMap.js`) rendered as inline SVG (no external map tile dependency).
 - **Compact SMS Fallback Beacon** (`SHY-XXXX|CODE|ZONE|P#|FLAGS|LANDMARK`) generated immediately upon submission for copy/relay under degraded connectivity.
 - **Handshake Lifecycle** (`reported` → `acknowledged` → `assigned` → `en_route` → `resolved`) with validated transitions and timestamped timeline notes.
+- **Track My Beacon & "I Am Safe" Check-In** (`GET /api/v1/requests/by-code/<code>`, `POST /api/v1/requests/by-code/<code>/safe`) — privacy-safe status lookup (strips `reporter_contact`) plus idempotent self-confirmation that closes the beacon and updates live **First-30-Minutes SLA Metrics** (`avg_ack_minutes`, `pct_within_30m`, `people_safe`, `safe_checkins`).
 - **Firebase Cloud Firestore Adapter + Local Sample Store** (`backend/services/firebase_store.py`) reading configuration exclusively from environment variables.
 
 ## Project Structure

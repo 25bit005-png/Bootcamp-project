@@ -1,6 +1,6 @@
 /* Sahayam Service Worker — app-shell precache + network-first API snapshot fallback. */
 
-const CACHE_VERSION = "sahayam-v4";
+const CACHE_VERSION = "sahayam-v5";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 

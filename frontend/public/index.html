@@ -106,6 +106,24 @@
           </article>
         </section>
 
+        <section id="sla-summary-bar" class="sla-summary-bar" aria-label="First 30 minutes response speed">
+          <div class="sla-stat">
+            <span class="metric-label" data-i18n="slaAvgAckLabel">Avg. Time to Respond</span>
+            <strong class="sla-stat-value" id="sla-avg-ack">--</strong>
+            <span class="metric-note" id="sla-responded-note">No responses yet</span>
+          </div>
+          <div class="sla-stat">
+            <span class="metric-label" data-i18n="slaWithin30Label">Responded Within 30m</span>
+            <strong class="sla-stat-value" id="sla-within-30">--</strong>
+            <span class="metric-note" data-i18n="sosTag">First-30-Min Structured Signal</span>
+          </div>
+          <div class="sla-stat">
+            <span class="metric-label" data-i18n="slaPeopleSafeLabel">People Confirmed Safe</span>
+            <strong class="sla-stat-value" id="sla-people-safe">--</strong>
+            <span class="metric-note" id="sla-safe-checkins">0 self check-ins</span>
+          </div>
+        </section>
+
         <section class="role-context-bar">
           <div>
             <h2 id="role-heading" class="section-title">Affected Person View</h2>
@@ -123,6 +141,26 @@
 
         <div class="workspace-grid">
           <div class="workspace-primary">
+            <section id="track-section" class="panel">
+              <div class="panel-header">
+                <h2 class="panel-title" data-i18n="trackTitle">Track My Beacon</h2>
+                <span class="panel-tag" data-i18n="trackTag">Privacy-Safe Status Check</span>
+              </div>
+              <search>
+                <form id="track-form" class="track-form" novalidate>
+                  <div class="field track-field">
+                    <label for="track-code-input" data-i18n="trackLabel">Enter your beacon code</label>
+                    <input type="text" id="track-code-input" name="ref_code" maxlength="10"
+                      autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"
+                      aria-describedby="track-error" placeholder="e.g., SHY-4821">
+                  </div>
+                  <button type="submit" class="btn btn-primary" data-i18n="trackSubmit">Check Status</button>
+                </form>
+              </search>
+              <div id="track-error" class="field-error" role="alert" hidden></div>
+              <div id="track-result"></div>
+            </section>
+
             <section id="sos-section" class="panel">
               <div class="panel-header">
                 <h2 class="panel-title" data-i18n="sosTitle">Quick SOS / Need Beacon</h2>

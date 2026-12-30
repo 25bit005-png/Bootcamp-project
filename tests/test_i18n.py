@@ -70,7 +70,7 @@ console.log(JSON.stringify({{
 
         with client.get("/sw.js") as res:
             self.assertEqual(res.status_code, 200)
-            self.assertIn(b"sahayam-v4", res.data)
+            self.assertIn(b"sahayam-v5", res.data)
             self.assertIn(b"/src/pages/i18n.js", res.data)
 
 

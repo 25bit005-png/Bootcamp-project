@@ -32,6 +32,17 @@ export function fetchMatches(requestId) {
   return requestJson(`/requests/${encodeURIComponent(requestId)}/matches`);
 }
 
+export function lookupBeaconByCode(refCode) {
+  return requestJson(`/requests/by-code/${encodeURIComponent(refCode.trim())}`);
+}
+
+export function markBeaconSafe(refCode, note = "") {
+  return requestJson(`/requests/by-code/${encodeURIComponent(refCode.trim())}/safe`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
 export function updateBeaconStatus(requestId, payload) {
   return requestJson(`/requests/${encodeURIComponent(requestId)}/status`, {
     method: "PATCH",

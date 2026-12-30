@@ -36,6 +36,8 @@ class TestSahayamApi(unittest.TestCase):
         self.assertEqual(len(data["zones"]), 6)
         self.assertGreaterEqual(data["metrics"]["active_requests"], 1)
         self.assertIn("surge_clusters", data["metrics"])
+        for sla_key in ("avg_ack_minutes", "pct_within_30m", "responded_count", "people_safe", "safe_checkins"):
+            self.assertIn(sla_key, data["metrics"])
 
     def test_create_beacon_returns_triage_sms_and_matches(self) -> None:
         payload = {
@@ -127,6 +129,41 @@ class TestSahayamApi(unittest.TestCase):
         with self.client.get("/src/assets/logo.svg") as logo:
             self.assertEqual(logo.status_code, 200)
 
+    def test_track_beacon_by_code_sanitizes_contact_and_confirms_safe(self) -> None:
+        # Invalid code format rejected
+        bad = self.client.get("/api/v1/requests/by-code/NOTACODE")
+        self.assertEqual(bad.status_code, 400)
+
+        missing = self.client.get("/api/v1/requests/by-code/SHY-9999")
+        self.assertEqual(missing.status_code, 404)
+
+        # Lookup SHY-4821 case-insensitively and ensure reporter_contact is stripped
+        res = self.client.get("/api/v1/requests/by-code/shy-4821")
+        self.assertEqual(res.status_code, 200)
+        beacon = res.get_json()["beacon"]
+        self.assertEqual(beacon["ref_code"], "SHY-4821")
+        self.assertNotIn("reporter_contact", beacon)
+        self.assertIsNotNone(beacon["top_shelter"])
+
+        # Mark safe -> resolved + safe_confirmed + idempotent second call
+        safe1 = self.client.post(
+            "/api/v1/requests/by-code/SHY-4821/safe",
+            json={"note": "Reached RS Puram stadium safely."},
+        )
+        self.assertEqual(safe1.status_code, 200)
+        body1 = safe1.get_json()
+        self.assertFalse(body1["already_resolved"])
+        self.assertEqual(body1["beacon"]["status"], "resolved")
+        self.assertTrue(body1["beacon"]["safe_confirmed"])
+
+        safe2 = self.client.post("/api/v1/requests/by-code/SHY-4821/safe")
+        self.assertEqual(safe2.status_code, 200)
+        self.assertTrue(safe2.get_json()["already_resolved"])
+
+        snap = self.client.get("/api/v1/snapshot").get_json()
+        self.assertEqual(snap["metrics"]["safe_checkins"], 1)
+        self.assertGreaterEqual(snap["metrics"]["people_safe"], 5)
+
     def test_pwa_manifest_service_worker_offline_and_icons(self) -> None:
         with self.client.get("/manifest.webmanifest") as res:
             self.assertEqual(res.status_code, 200)
@@ -140,7 +177,7 @@ class TestSahayamApi(unittest.TestCase):
             self.assertEqual(res.status_code, 200)
             self.assertEqual(res.headers.get("Service-Worker-Allowed"), "/")
             self.assertEqual(res.headers.get("Cache-Control"), "no-cache")
-            self.assertIn(b"sahayam-v4", res.data)
+            self.assertIn(b"sahayam-v5", res.data)
 
         with self.client.get("/offline.html") as res:
             self.assertEqual(res.status_code, 200)

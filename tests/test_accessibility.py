@@ -159,7 +159,7 @@ class TestAccessibility(unittest.TestCase):
         self.assertIn('lang = "en"', triage_js)
 
         sw_js = SW_JS.read_text(encoding="utf-8")
-        self.assertIn("sahayam-v4", sw_js)
+        self.assertIn("sahayam-v5", sw_js)
 
 
 if __name__ == "__main__":

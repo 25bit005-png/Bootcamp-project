@@ -48,6 +48,19 @@ def get_matches(req_id: str):
     return jsonify(data), status_code
 
 
+@api_bp.get("/requests/by-code/<ref_code>")
+def get_beacon_by_code(ref_code: str):
+    data, status_code = network_controller.lookup_beacon_by_code(_get_store(), ref_code)
+    return jsonify(data), status_code
+
+
+@api_bp.post("/requests/by-code/<ref_code>/safe")
+def mark_beacon_safe(ref_code: str):
+    body = request.get_json(silent=True)
+    data, status_code = network_controller.confirm_beacon_safe(_get_store(), ref_code, body)
+    return jsonify(data), status_code
+
+
 @api_bp.patch("/requests/<req_id>/status")
 def update_request_status(req_id: str):
     body = request.get_json(silent=True)

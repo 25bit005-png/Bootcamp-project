@@ -164,3 +164,49 @@ def enrich_and_sort_requests(
         )
     )
     return enriched
+
+
+def compute_sla_metrics(requests: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute First-30-Minutes network response speed and confirmed-safe counts."""
+    ack_durations: list[float] = []
+    within_30m = 0
+    people_safe = 0
+    safe_checkins = 0
+
+    for req in requests:
+        status = str(req.get("status", "reported"))
+        if status == "resolved":
+            people_safe += max(0, int(req.get("people_count", 0)))
+            if req.get("safe_confirmed"):
+                safe_checkins += 1
+
+        timeline = req.get("timeline") or []
+        if not timeline:
+            continue
+        created_dt = parse_iso_utc(req.get("created_at"))
+        first_response = next(
+            (evt for evt in timeline if evt.get("status") != "reported" and evt.get("at")),
+            None,
+        )
+        if not first_response:
+            continue
+        ack_dt = parse_iso_utc(first_response.get("at"))
+        minutes = max(0.0, (ack_dt - created_dt).total_seconds() / 60.0)
+        ack_durations.append(minutes)
+        if minutes <= 30.0:
+            within_30m += 1
+
+    if ack_durations:
+        avg_ack_minutes: float | None = round(sum(ack_durations) / len(ack_durations), 1)
+        pct_within_30m: int | None = round((within_30m / len(ack_durations)) * 100)
+    else:
+        avg_ack_minutes = None
+        pct_within_30m = None
+
+    return {
+        "avg_ack_minutes": avg_ack_minutes,
+        "pct_within_30m": pct_within_30m,
+        "responded_count": len(ack_durations),
+        "people_safe": people_safe,
+        "safe_checkins": safe_checkins,
+    }
