@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+
+# Environment & secrets (never commit!)
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+
+# Node / frontend tooling (if ever added)
+node_modules/
+dist/
+build/
+
+# Firebase local logs & cache
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

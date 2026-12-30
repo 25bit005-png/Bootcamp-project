@@ -1,0 +1,143 @@
+rules_version = '2';
+
+// ===============================================================
+// Sahayam: Disaster Help Network (Prototype)
+// Firebase Project: sahayam-disaster-demo
+// ===============================================================
+//
+// SECURITY POSTURE: FAIL-CLOSED (DENY ALL DIRECT CLIENT ACCESS)
+//
+// Why all client reads and writes are denied:
+//   - Every database operation in this prototype is mediated exclusively by the
+//     Python Flask backend using the Firebase Admin SDK (`firebase-admin`),
+//     which authenticates via service-account credentials (or the local
+//     Firestore Emulator) and bypasses client Security Rules.
+//   - No client-side Firebase SDK, Firebase Authentication, or custom-claim
+//     RBAC is implemented yet. Role switching in the UI is a demo lens only.
+//   - Direct client access must stay completely locked down until Firebase Auth,
+//     verified custom-claim roles (e.g., volunteer, rescue_team,
+//     resource_provider, admin), strict domain validators on both create and
+//     update, and PII separation (for `reporter_contact`) are implemented.
+//
+// ===============================================================
+// Assumed Data Model (Sample Coimbatore Data — Admin SDK Only)
+// ===============================================================
+//
+// Collection: zones
+// Document ID: zone slug (e.g., `saravanampatti`)
+// Fields:
+//   - id: string (required, unique zone slug)
+//   - name: string (required, display name)
+//   - landmark: string (required, reference landmark)
+//   - map_x: number (required, schematic SVG X coordinate 0-640)
+//   - map_y: number (required, schematic SVG Y coordinate 0-420)
+//   - neighbors: list<string> (required, adjacent zone IDs)
+//   - risk_note: string (required, short hazard context)
+//   - sample_data: bool (required, true in prototype seed data)
+//
+// Collection: shelters
+// Document ID: shelter slug (e.g., `sh-kgisl`)
+// Fields:
+//   - id: string (required, shelter ID)
+//   - name: string (required, shelter name)
+//   - zone_id: string (required, reference to zones.id)
+//   - landmark: string (required, max 140 chars on update)
+//   - status: string (required, enum: open | limited | full | blocked)
+//   - capacity: int (required, total spaces)
+//   - occupied: int (required, 0-5000 on backend update)
+//   - accessibility: list<string> (required, accessibility flags)
+//   - supplies: list<string> (required, available supply categories)
+//   - map_x: number (required, schematic SVG X coordinate)
+//   - map_y: number (required, schematic SVG Y coordinate)
+//   - updated_at: string (required, ISO-8601 UTC timestamp string)
+//   - sample_data: bool (required, true in prototype seed data)
+//
+// Collection: resources
+// Document ID: depot ID (e.g., `res-01`)
+// Fields:
+//   - id: string (required, depot / mobile unit ID)
+//   - name: string (required, provider label)
+//   - zone_id: string (required, reference to zones.id)
+//   - category: string (required, enum: water | food | medical | blankets | power | rescue_boat)
+//   - item_label: string (required, descriptive stock label)
+//   - quantity: int (required, 0-100000 on backend update)
+//   - unit: string (required, unit label e.g., liters, kits, packs, boats)
+//   - status: string (required, enum: available | low | critical)
+//   - contact_channel: string (required, simulated radio channel note)
+//   - updated_at: string (required, ISO-8601 UTC timestamp string)
+//   - sample_data: bool (required, true in prototype seed data)
+//
+// Collection: hazards
+// Document ID: hazard ID (e.g., `haz-01`)
+// Fields:
+//   - id: string (required, hazard ID)
+//   - zone_id: string (required, primary affected zone ID)
+//   - to_zone_id: string | null (optional, adjacent destination zone ID)
+//   - hazard_type: string (required, enum: flooded_road | fallen_tree | power_line | fire_smoke)
+//   - severity: string (required, enum: high | moderate)
+//   - description: string (required, 5-200 chars)
+//   - active: bool (required, whether hazard affects routing)
+//   - reported_at: string (required, ISO-8601 UTC timestamp string)
+//   - sample_data: bool (required, true in prototype seed data)
+//
+// Collection: requests
+// Document ID: generated ID (e.g., `req-1001`, `req-<hex8>`)
+// Fields:
+//   - id: string (required, internal document ID)
+//   - ref_code: string (required, shareable beacon code SHY-XXXX)
+//   - zone_id: string (required, reference to zones.id)
+//   - landmark: string (required, 3-120 chars)
+//   - need_type: string (required, enum: rescue | medical | water | shelter | power | road_blocked)
+//   - summary: string (required, 5-280 chars)
+//   - people_count: int (required, 1-500)
+//   - vulnerabilities: list<string> (required, subset of trapped | injured | elderly | infant | mobility | chronic_illness)
+//   - reporter_contact: string (optional, max 80 chars; demo callback note — treat as PII if deployed for real use)
+//   - status: string (required, enum: reported | acknowledged | assigned | en_route | resolved)
+//   - assigned_role: string | null (optional, enum: volunteer | rescue_team | resource_provider)
+//   - sms_compact: string (required, pipe-delimited fallback beacon string)
+//   - created_at: string (required, ISO-8601 UTC timestamp string; immutable)
+//   - updated_at: string (required, ISO-8601 UTC timestamp string)
+//   - timeline: list<map> (required, handshake events with status, actor, note, at)
+//   - sample_data: bool (required, true for seeded demo items)
+//
+// Note: If direct client access is ever added, migrate timestamp strings to
+// native Firestore `timestamp` fields, separate `reporter_contact` into a
+// private restricted collection, and require verified Auth + RBAC + schema
+// validators on both create and update.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Zones catalog — read/written only by the Flask Admin SDK backend.
+    match /zones/{zoneId} {
+      allow read, write: if false;
+    }
+
+    // Shelters status and capacity — read/written only by the Flask Admin SDK backend.
+    match /shelters/{shelterId} {
+      allow read, write: if false;
+    }
+
+    // Emergency resource depots — read/written only by the Flask Admin SDK backend.
+    match /resources/{resourceId} {
+      allow read, write: if false;
+    }
+
+    // Corridor and zone hazards — read/written only by the Flask Admin SDK backend.
+    match /hazards/{hazardId} {
+      allow read, write: if false;
+    }
+
+    // Emergency beacons (contains optional reporter_contact) — Admin SDK backend only.
+    match /requests/{requestId} {
+      allow read, write: if false;
+    }
+
+    // Default catch-all deny for all other collections and nested subcollections.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "saravanampatti",
+    "name": "Saravanampatti",
+    "landmark": "KG Campus North Corridor",
+    "map_x": 340,
+    "map_y": 78,
+    "neighbors": ["gandhipuram", "peelamedu"],
+    "risk_note": "Low-lying IT corridor drains fill fast during heavy rain",
+    "sample_data": true
+  },
+  {
+    "id": "rs-puram",
+    "name": "RS Puram",
+    "landmark": "DB Road & Indoor Stadium",
+    "map_x": 150,
+    "map_y": 195,
+    "neighbors": ["gandhipuram", "ukkadam"],
+    "risk_note": "Older street drainage and tree-fall risk along avenues",
+    "sample_data": true
+  },
+  {
+    "id": "gandhipuram",
+    "name": "Gandhipuram",
+    "landmark": "Central Bus Stand Junction",
+    "map_x": 315,
+    "map_y": 190,
+    "neighbors": ["saravanampatti", "rs-puram", "peelamedu", "ukkadam"],
+    "risk_note": "High commuter density; junction bottlenecks slow ambulances",
+    "sample_data": true
+  },
+  {
+    "id": "peelamedu",
+    "name": "Peelamedu",
+    "landmark": "Avinashi Road Medical Belt",
+    "map_x": 500,
+    "map_y": 168,
+    "neighbors": ["saravanampatti", "gandhipuram", "singanallur"],
+    "risk_note": "Main arterial access to hospitals; watch underpass waterlogging",
+    "sample_data": true
+  },
+  {
+    "id": "ukkadam",
+    "name": "Ukkadam",
+    "landmark": "Periyakulam Tank Bund",
+    "map_x": 225,
+    "map_y": 330,
+    "neighbors": ["rs-puram", "gandhipuram", "singanallur"],
+    "risk_note": "Tank overflow zone; elevated evacuation routes prioritized",
+    "sample_data": true
+  },
+  {
+    "id": "singanallur",
+    "name": "Singanallur",
+    "landmark": "Trichy Road & Lake Front",
+    "map_x": 455,
+    "map_y": 320,
+    "neighbors": ["gandhipuram", "peelamedu", "ukkadam"],
+    "risk_note": "Bridge approaches and lake feeder channels flood rapidly",
+    "sample_data": true
+  }
+]

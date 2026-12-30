@@ -1,0 +1,7 @@
+# Minimal backend dependencies for Sahayam: Disaster Help Network
+# Flask: HTTP routing, JSON API responses, static asset serving, and test client.
+Flask>=3.1,<4.0
+# python-dotenv: Reads local `.env` into environment variables without hardcoding secrets.
+python-dotenv>=1.0,<2.0
+# firebase-admin: Official Python SDK for Firebase Cloud Firestore (loaded only when Firestore mode is enabled).
+firebase-admin>=6.5,<7.0

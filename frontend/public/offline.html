@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c5f68">
+  <title>Offline — Sahayam: Disaster Help Network</title>
+  <style>
+    body {
+      margin: 0;
+      min-block-size: 100dvb;
+      display: grid;
+      place-content: center;
+      padding: 1.5rem;
+      background: #f6f4ef;
+      color: #13222e;
+      font-family: system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif;
+    }
+    main {
+      max-inline-size: 32rem;
+      background: #ffffff;
+      border: 1px solid #d5cfc3;
+      border-block-start: 5px solid #0c5f68;
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 16px rgb(19 34 46 / 0.08);
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.35rem; }
+    p { margin: 0 0 1rem; color: #435564; line-height: 1.5; }
+    .sample {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #92400e;
+      background: #fdf2e3;
+      border: 1px solid #92400e;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+    }
+    a {
+      display: inline-block;
+      margin-block-start: 0.75rem;
+      background: #0c5f68;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>You are currently offline</h1>
+    <p>
+      Sahayam could not reach the server right now. Once you reconnect, reopen the main app to load
+      the latest Coimbatore snapshot and sync any queued beacons.
+    </p>
+    <p class="sample">
+      SAMPLE DATA ONLY: This hackathon prototype is not connected to real emergency services.
+    </p>
+    <a href="/">Try opening Sahayam</a>
+  </main>
+</body>
+</html>

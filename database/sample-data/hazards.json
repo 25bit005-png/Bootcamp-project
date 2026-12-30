@@ -1,0 +1,46 @@
+[
+  {
+    "id": "haz-01",
+    "zone_id": "ukkadam",
+    "to_zone_id": "gandhipuram",
+    "hazard_type": "flooded_road",
+    "severity": "high",
+    "description": "Knee-deep water near Ukkadam bypass junction; avoid low-clearance vehicles (Sample).",
+    "active": true,
+    "minutes_ago": 14,
+    "sample_data": true
+  },
+  {
+    "id": "haz-02",
+    "zone_id": "gandhipuram",
+    "to_zone_id": "peelamedu",
+    "hazard_type": "flooded_road",
+    "severity": "moderate",
+    "description": "Waterlogging slowing the railway underpass approach; use flyover lane (Sample).",
+    "active": true,
+    "minutes_ago": 19,
+    "sample_data": true
+  },
+  {
+    "id": "haz-03",
+    "zone_id": "rs-puram",
+    "to_zone_id": null,
+    "hazard_type": "fallen_tree",
+    "severity": "moderate",
+    "description": "Fallen branch partially blocks east side lane near park gate (Sample).",
+    "active": true,
+    "minutes_ago": 11,
+    "sample_data": true
+  },
+  {
+    "id": "haz-04",
+    "zone_id": "singanallur",
+    "to_zone_id": "ukkadam",
+    "hazard_type": "power_line",
+    "severity": "high",
+    "description": "Sagging overhead cable reported near feeder culvert; keep clear (Sample).",
+    "active": true,
+    "minutes_ago": 8,
+    "sample_data": true
+  }
+]

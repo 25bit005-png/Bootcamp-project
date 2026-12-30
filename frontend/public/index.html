@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c5f68">
+  <title>Sahayam — Disaster Help Network (Demo)</title>
+  <meta name="description"
+    content="First-30-Minutes disaster communication prototype connecting affected people, volunteers, rescue teams, and resource providers using Coimbatore sample data.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/src/assets/logo.svg">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+
+<body>
+  <a href="#main-content" class="skip-link visually-hidden" data-i18n="skipToMain">Skip to main content</a>
+  <div class="sample-banner" role="note">
+    <strong data-i18n="sampleBadge">SAMPLE DATA ONLY</strong>
+    <span data-i18n="sampleBannerText">KG HackForge PS8 prototype using fictional Coimbatore data. No real emergency
+      services are connected.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="/src/assets/logo.svg" alt="" width="40" height="40" class="brand-logo">
+        <div>
+          <h1 class="brand-title" data-i18n="brandTitle">Sahayam</h1>
+          <p class="brand-subtitle" data-i18n="brandSubtitle">First 30 Minutes &middot; Coimbatore Disaster Help Network
+          </p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <div class="lang-switch" role="group" aria-label="Language selector" id="lang-switch">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true" lang="en">English</button>
+          <button type="button" class="lang-btn" data-lang="ta" aria-pressed="false" lang="ta">தமிழ்</button>
+        </div>
+        <span id="connectivity-badge" class="status-chip chip-online">Online</span>
+        <span id="storage-badge" class="status-chip">Sample Store</span>
+        <span id="last-updated" class="meta-text">Syncing&hellip;</span>
+        <button type="button" id="install-btn" class="btn btn-primary btn-sm" data-i18n="installApp" hidden>Install
+          App</button>
+        <button type="button" id="refresh-btn" class="btn btn-secondary btn-sm" data-i18n="refresh">Refresh</button>
+      </div>
+    </div>
+
+    <nav class="role-nav" aria-label="Responder role views" id="role-nav">
+      <div class="role-tabs" id="role-tabs">
+        <button type="button" class="role-tab" data-role="affected" data-i18n="role_affected"
+          aria-pressed="true">Affected Person</button>
+        <button type="button" class="role-tab" data-role="volunteer" data-i18n="role_volunteer"
+          aria-pressed="false">Volunteer</button>
+        <button type="button" class="role-tab" data-role="rescue_team" data-i18n="role_rescue_team"
+          aria-pressed="false">Rescue Team</button>
+        <button type="button" class="role-tab" data-role="resource_provider" data-i18n="role_resource_provider"
+          aria-pressed="false">Resource Provider</button>
+      </div>
+    </nav>
+  </header>
+
+    <main id="main-content" class="app-shell" tabindex="-1">
+      <div id="status-message" class="inline-notice" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+      <div id="alert-announcer" class="visually-hidden" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+      <section id="outbox-panel" class="outbox-panel" aria-label="Queued offline beacons" hidden>
+        <div class="outbox-header">
+          <div>
+            <h2 class="panel-title"><span data-i18n="outboxTitle">Offline Outbox</span> (<span id="outbox-count">0
+                pending</span>)</h2>
+            <p class="panel-subtitle" data-i18n="outboxSubtitle">Beacons saved on this device while offline. They sync
+              automatically when connectivity returns.</p>
+          </div>
+          <div class="card-actions">
+            <button type="button" id="sync-outbox-btn" class="btn btn-primary btn-sm" data-i18n="syncNow">Sync
+              Now</button>
+            <button type="button" id="clear-outbox-btn" class="btn btn-secondary btn-sm" data-i18n="clearQueue">Clear
+              Queue</button>
+          </div>
+        </div>
+        <ul id="outbox-list" class="sub-list" role="list"></ul>
+      </section>
+
+        <section id="metrics-strip" class="metrics-strip" aria-label="First 30 minutes operational summary">
+          <article class="metric-card">
+            <span class="metric-label" data-i18n="metricActive">Active Beacons</span>
+            <strong class="metric-value" id="metric-active">--</strong>
+            <span class="metric-note" id="metric-unack">-- unacknowledged</span>
+          </article>
+          <article class="metric-card metric-critical">
+            <span class="metric-label" data-i18n="metricCritical">Critical Priority</span>
+            <strong class="metric-value" id="metric-critical">--</strong>
+            <span class="metric-note" data-i18n="metricCriticalNote">Scored 70+ / 100</span>
+          </article>
+          <article class="metric-card metric-open">
+            <span class="metric-label" data-i18n="metricShelters">Reachable Shelters</span>
+            <strong class="metric-value" id="metric-shelters">--</strong>
+            <span class="metric-note" id="metric-beds">-- open spaces</span>
+          </article>
+          <article class="metric-card metric-warn">
+            <span class="metric-label" data-i18n="metricHazards">Active Road Hazards</span>
+            <strong class="metric-value" id="metric-hazards">--</strong>
+            <span class="metric-note" id="metric-low-supplies">-- low supply depots</span>
+          </article>
+        </section>
+
+        <section class="role-context-bar">
+          <div>
+            <h2 id="role-heading" class="section-title">Affected Person View</h2>
+            <p id="role-description" class="section-subtitle">
+              Send a structured need beacon in seconds, view SMS fallback text for weak signal, and check accessible
+              shelters.
+            </p>
+          </div>
+          <div class="context-actions">
+            <button type="button" id="open-hazard-btn" class="btn btn-secondary btn-sm" data-i18n="reportHazard">Report
+              Road
+              Hazard</button>
+          </div>
+        </section>
+
+        <div class="workspace-grid">
+          <div class="workspace-primary">
+            <section id="sos-section" class="panel">
+              <div class="panel-header">
+                <h2 class="panel-title" data-i18n="sosTitle">Quick SOS / Need Beacon</h2>
+                <span class="panel-tag" data-i18n="sosTag">First-30-Min Structured Signal</span>
+              </div>
+              <div id="sos-root"></div>
+            </section>
+
+            <section id="triage-section" class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title" data-i18n="triageTitle">Live Triage Queue</h2>
+                  <p class="panel-subtitle" id="zone-filter-label">Showing all Coimbatore demo zones</p>
+                </div>
+                <button type="button" id="clear-zone-btn" class="btn btn-ghost btn-sm" data-i18n="showAllZones"
+                  hidden>Show
+                  all zones</button>
+              </div>
+              <div id="triage-root"></div>
+            </section>
+          </div>
+
+            <aside id="workspace-side" class="workspace-side" aria-label="Zone map, shelters, and supplies">
+              <section class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title" data-i18n="mapTitle">Coimbatore Zone Map</h2>
+                    <p class="panel-subtitle" data-i18n="mapSubtitle">Schematic offline vector map &middot; select a
+                      zone to
+                      filter</p>
+                  </div>
+                </div>
+                <div id="map-root"></div>
+              </section>
+
+              <section id="resources-section" class="panel">
+                <div class="panel-header">
+                  <h2 class="panel-title" data-i18n="sheltersSuppliesTitle">Shelters &amp; Supplies</h2>
+                  <span class="panel-tag" data-i18n="liveCheckins">Live Check-ins</span>
+                </div>
+                <div id="resources-root"></div>
+              </section>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+      <p data-i18n="footerText">
+        Sahayam: Disaster Help Network — KG HackForge Hackathon (Problem Statement 8: The First 30 Minutes).
+        Demo prototype with sample data only; not connected to emergency dispatch systems.
+      </p>
+    </footer>
+
+      <dialog id="match-dialog" class="modal-dialog" closedby="any" aria-labelledby="match-dialog-title">
+        <div class="dialog-header">
+          <h2 id="match-dialog-title" class="panel-title" data-i18n="matchDialogTitle">Shelter &amp; Supply Match</h2>
+          <form method="dialog">
+            <button type="submit" class="btn btn-secondary btn-sm" data-i18n="close">Close</button>
+          </form>
+        </div>
+        <div id="match-dialog-body" class="dialog-body"></div>
+      </dialog>
+
+        <dialog id="hazard-dialog" class="modal-dialog" closedby="any" aria-labelledby="hazard-dialog-title">
+          <div class="dialog-header">
+            <h2 id="hazard-dialog-title" class="panel-title" data-i18n="hazardDialogTitle">Report Road or Corridor
+              Hazard</h2>
+            <form method="dialog">
+              <button type="submit" class="btn btn-secondary btn-sm" data-i18n="close">Close</button>
+            </form>
+          </div>
+            <form id="hazard-form" class="dialog-body form-stack" novalidate>
+              <div class="form-row">
+                <div class="field">
+                  <label for="hazard-zone" data-i18n="hazardPrimaryZone">Primary zone</label>
+                  <select id="hazard-zone" name="zone_id" required></select>
+                </div>
+                <div class="field">
+                  <label for="hazard-to-zone" data-i18n="hazardToZone">Connecting zone (optional)</label>
+                  <select id="hazard-to-zone" name="to_zone_id"></select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="hazard-type" data-i18n="hazardType">Hazard type</label>
+                  <select id="hazard-type" name="hazard_type" required>
+                    <option value="flooded_road" data-i18n="hazardType_flooded_road">Flooded road</option>
+                    <option value="fallen_tree" data-i18n="hazardType_fallen_tree">Fallen tree</option>
+                    <option value="power_line" data-i18n="hazardType_power_line">Downed power line</option>
+                    <option value="fire_smoke" data-i18n="hazardType_fire_smoke">Fire / smoke hazard</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="hazard-severity" data-i18n="hazardSeverity">Severity</label>
+                  <select id="hazard-severity" name="severity" required>
+                    <option value="high" data-i18n="hazardSeverityHigh">High (avoid route)</option>
+                    <option value="moderate" data-i18n="hazardSeverityModerate">Moderate (use caution)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="hazard-description"><span data-i18n="hazardDescLabel">Short warning description</span> <span
+                    class="required-mark" aria-hidden="true">*</span></label>
+                <textarea id="hazard-description" name="description" rows="3" maxlength="200" required
+                aria-describedby="hazard-error" placeholder="e.g., Underpass waterlogged; route vehicles via
+                flyover."></textarea>
+              </div>
+              <div id="hazard-error" class="field-error" role="alert" hidden></div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" data-i18n="hazardSubmit">Publish Route Warning</button>
+              </div>
+            </form>
+        </dialog>
+
+        <script type="module" src="/src/pages/app.js"></script>
+</body>
+
+</html>
