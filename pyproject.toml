@@ -1,0 +1,13 @@
+[project]
+name = "sahayam-disaster-help-network"
+version = "0.1.0"
+description = "KG HackForge PS8 prototype for First-30-Minutes disaster communication (sample data only)."
+requires-python = ">=3.11"
+dependencies = [
+    "Flask>=3.1,<4.0",
+    "python-dotenv>=1.0,<2.0",
+    "firebase-admin>=6.5,<7.0",
+]
+
+[tool.vercel]
+entrypoint = "backend.app:app"
